@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ER Tracker V9.0.2 - ContextBot Link</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    /* --- CSS Styles (Tonal Green) --- */
+    :root {
+        --primary-color: #7FC8AD; 
+        --primary-darker: #5C9A86; 
+        --primary-lighter: #D8F3DC; 
+        --text-dark: #333;
+        --text-light: #fff;
+        --bg-light: #F8F9FA;
+        --card-bg: #FFFFFF;
+        --progress-fill: var(--primary-color); 
+        --vocab-highlight: var(--primary-lighter); 
+    }
+
+    body { 
+        font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif; 
+        background-color: var(--bg-light); 
+        margin: 0; 
+        padding: 0; 
+        color: var(--text-dark); 
+        padding-bottom: 80px; 
+    }
+    .container { 
+        max-width: 600px; 
+        margin: 0 auto; 
+        background: var(--card-bg); 
+        min-height: 100vh; 
+        box-shadow: 0 0 20px rgba(0,0,0,0.08); 
+    }
+    
+    header { 
+        background: linear-gradient(135deg, var(--primary-lighter) 0%, var(--primary-darker) 100%); 
+        color: var(--text-dark); 
+        padding: 30px 20px 40px; 
+        text-align: center; 
+        border-radius: 0 0 30px 30px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        color: var(--text-dark); 
+    }
+    
+    .page { display: none; padding: 20px; animation: fadeIn 0.3s; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Navigation Bar */
+    .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg); border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.1); z-index: 100; }
+    .nav-item { border: none; background: none; font-size: 12px; color: #aaa; cursor: pointer; display: flex; flex-direction: column; align-items: center; width: 33%; transition: color 0.3s; }
+    .nav-item span { font-size: 24px; margin-bottom: 3px; }
+    .nav-item.active { color: var(--primary-darker); font-weight: bold; }
+
+    /* Progress Section */
+    .progress-section { 
+        padding: 20px; 
+        background: #FFFFFF; 
+        border-radius: 10px; 
+        margin: -20px 20px 20px; 
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+    }
+    .progress-header { display: flex; justify-content: space-between; font-weight: bold; align-items: center; }
+    .progress-bar-bg { width: 100%; height: 18px; background: #e0e0e0; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+    .progress-bar-fill { height: 100%; background: var(--progress-fill); width: 0%; transition: width 0.5s ease; }
+    .goal-edit-btn { background: var(--card-bg); border: 1px solid var(--primary-darker); color: var(--primary-darker); padding: 3px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; margin-left: 5px; transition: background 0.2s; }
+
+    /* Input Forms */
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 15px; color: var(--primary-darker); } 
+    input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 15px; transition: border-color 0.3s; }
+    input:focus, textarea:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 5px var(--primary-lighter); }
+    .row { display: flex; gap: 15px; }
+    .col { flex: 1; }
+    
+    /* Vocab Helper */
+    .vocab-helper { background: var(--primary-lighter); padding: 20px; border-radius: 15px; border: 1px solid var(--primary-color); margin-bottom: 25px; }
+    .vocab-btn { background: var(--primary-darker); color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: bold; transition: opacity 0.3s; }
+    
+    /* Added Word Tags */
+    .added-words-area { margin-top: 15px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .word-tag { 
+        background: var(--card-bg); 
+        padding: 5px 12px; 
+        border-radius: 20px; 
+        border: 1px solid var(--primary-color);
+        font-size: 14px; 
+        display: flex; 
+        align-items: center; 
+        gap: 5px; 
+        color: var(--primary-darker); 
+        font-weight: bold; 
+        cursor: default;
+    }
+    .word-tag .del-tag-btn { background: none; border: none; color: #e74c3c; font-weight: bold; cursor: pointer; font-size: 16px; padding: 0; margin-left: 5px; }
+
+    .vocab-result { 
+        margin-top: 15px; 
+        font-size: 14px; 
+        background: var(--card-bg); 
+        padding: 15px; 
+        border-radius: 10px; 
+        border: 1px solid var(--primary-color);
+        display: none; 
+    }
+    .naver-link { display: inline-block; margin-top: 10px; color: #03c75a; text-decoration: none; font-weight: bold; font-size: 13px; border: 2px solid #03c75a; padding: 5px 10px; border-radius: 20px; }
+    
+    /* Buttons */
+    .save-btn { width: 100%; padding: 15px; background: var(--primary-darker); color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 8px rgba(92, 154, 134, 0.4); }
+    .clear-btn { background: #e74c3c; color: white; border: none; padding: 5px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; float:right; }
+    
+    /* History Card */
+    .history-card { 
+        background: var(--card-bg); 
+        padding: 20px; 
+        border-radius: 15px; 
+        margin-bottom: 12px; 
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08); 
+        cursor: pointer; 
+        transition: transform 0.2s;
+    }
+    .history-card:active {
+        transform: scale(0.98);
+    }
+    .card-title { font-weight: bold; font-size: 18px; color: var(--primary-darker); }
+    .card-vocab { margin-top: 10px; font-size: 13px; color: #4CAF50; background: #E8F5E9; display: inline-block; padding: 5px 10px; border-radius: 15px; font-weight: 500; }
+    
+    /* Reflection Style */
+    .reflection-display { 
+        font-size: 13px; 
+        color: #666; 
+        margin-top: 10px; 
+        background: var(--primary-lighter); 
+        padding: 10px; 
+        border-radius: 8px; 
+        border-left: 4px solid var(--primary-darker);
+    }
+    .reflection-display b { color: var(--primary-darker); }
+
+    /* Stat Styles */
+    .stat-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .stat-box { 
+        flex: 1 1 calc(50% - 5px); 
+        background: var(--primary-lighter); 
+        padding: 15px; 
+        border-radius: 15px; 
+        text-align: center; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+    }
+    .stat-box small { display: block; font-size: 11px; color: #666; margin-bottom: 5px; }
+    .stat-num { font-size: 20px; font-weight: bold; color: var(--primary-darker); }
+    
+    /* Chart Toggle Styles */
+    .chart-toggle { text-align: center; margin-bottom: 20px; }
+    .toggle-btn {
+        background: none;
+        border: 1px solid var(--primary-darker);
+        color: var(--primary-darker);
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+    .toggle-btn.active {
+        background: var(--primary-darker);
+        color: white;
+    }
+
+    /* Wordbook Styles */
+    .word-item { 
+        background: var(--card-bg); 
+        border-bottom: 1px solid #f0f0f0; 
+        padding: 15px 10px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+    }
+    .word-info { display: flex; align-items: center; }
+    .word-text { font-size: 18px; font-weight: bold; color: var(--text-dark); margin-right: 10px; }
+    .word-count { font-size: 12px; color: white; background: var(--primary-color); padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+    .word-source { font-size: 12px; color: #888; margin-top: 3px; text-align: right; }
+    
+    /* Modal Styles */
+    .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+    .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border-radius: 15px; width: 90%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); animation: slideIn 0.3s; }
+    .modal-save-btn { background: var(--primary-darker); color: white; }
+    .modal-delete-btn { background: #e74c3c; color: white; }
+
+    /* [NEW] ContextBot Link Box */
+    .context-link-box {
+        background: #fff;
+        border: 2px solid var(--primary-lighter);
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        text-decoration: none; /* 링크이므로 밑줄 제거 */
+        color: var(--primary-darker);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+    .contextbot-image {
+        width: 40px;
+        height: 40px;
+        margin-right: 10px;
+        border-radius: 5px;
+        background-color: transparent;
+        /* Base64 인코딩된 이미지 데이터 삽입 */
+        background-image: url('data:image/jpeg;base64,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');
+        background-size: cover;
+        background-position: center;
+        flex-shrink: 0; /* 이미지가 줄어들지 않도록 설정 */
+    }
+    .contextbot-text {
+        font-weight: bold;
+        font-size: 18px;
+        margin: 0;
+        text-transform: uppercase;
+    }
+
+    /* (나머지 CSS 스타일은 V9.0.1과 동일) */
+
+    .stat-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .stat-box { 
+        flex: 1 1 calc(50% - 5px); 
+        background: var(--primary-lighter); 
+        padding: 15px; 
+        border-radius: 15px; 
+        text-align: center; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+    }
+    .stat-box small { display: block; font-size: 11px; color: #666; margin-bottom: 5px; }
+    .stat-num { font-size: 20px; font-weight: bold; color: var(--primary-darker); }
+    
+    /* Chart Toggle Styles */
+    .chart-toggle { text-align: center; margin-bottom: 20px; }
+    .toggle-btn {
+        background: none;
+        border: 1px solid var(--primary-darker);
+        color: var(--primary-darker);
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+    .toggle-btn.active {
+        background: var(--primary-darker);
+        color: white;
+    }
+
+    /* Wordbook Styles */
+    .word-item { 
+        background: var(--card-bg); 
+        border-bottom: 1px solid #f0f0f0; 
+        padding: 15px 10px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+    }
+    .word-info { display: flex; align-items: center; }
+    .word-text { font-size: 18px; font-weight: bold; color: var(--text-dark); margin-right: 10px; }
+    .word-count { font-size: 12px; color: white; background: var(--primary-color); padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+    .word-source { font-size: 12px; color: #888; margin-top: 3px; text-align: right; }
+    
+    /* Modal Styles */
+    .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+    .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border-radius: 15px; width: 90%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); animation: slideIn 0.3s; }
+    .modal-save-btn { background: var(--primary-darker); color: white; }
+    .modal-delete-btn { background: #e74c3c; color: white; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📚 ER Tracker</h1>
+        <p>Log · Wordbook · Growth Metrics</p>
+    </header>
+
+    <div id="page-home" class="page active">
+        <div class="progress-section">
+            <div class="progress-header">
+                <span>Weekly Reading Goal</span>
+                <div>
+                    <span id="page-stat">0 / 100 p</span>
+                    <button class="goal-edit-btn" onclick="setGoal()">⚙️ Set Goal</button>
+                </div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="title">Book Title</label>
+            <input type="text" id="title" placeholder="Enter title">
+        </div>
+        <div class="form-group row">
+            <div class="col">
+                <label for="pages">Pages Read</label>
+                <input type="number" id="pages" placeholder="Numbers only">
+            </div>
+            <div class="col">
+                <label for="date">Date</label>
+                <input type="date" id="date">
+            </div>
+        </div>
+        
+        <div class="form-group vocab-helper">
+            <label>🔍 Smart Vocab Helper</label>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="vocab-input" placeholder="Enter word and search" style="flex-grow: 1;">
+                <button class="vocab-btn" onclick="searchWord()">Search & Add</button>
+            </div>
+            
+            <div id="added-words-list" class="added-words-area">
+                </div>
+
+            <div id="vocab-display" class="vocab-result">
+                <strong id="v-word">Word</strong>: <span id="v-def">Definition</span><br>
+                <span style="color:#666; font-style:italic;" id="v-ex">Example</span><br>
+                <a id="naver-btn" href="#" target="_blank" class="naver-link" style="display:none;">🇰🇷 Naver Dictionary</a>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="summary">Summary</label>
+            <textarea id="summary" rows="3" placeholder="Enter summary"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="reflection">Reflection / Key Takeaways</label>
+            <textarea id="reflection" rows="3" placeholder="What did you learn or feel? (English text is recommended)"></textarea>
+        </div>
+
+        <button class="save-btn" onclick="saveData()">Save Entry</button>
+
+        <div style="margin-top:30px;">
+            <div style="overflow:hidden; margin-bottom:15px;">
+                <span style="font-weight:bold; font-size:20px; color:var(--primary-darker);">📜 Recent History</span>
+                <button class="clear-btn" onclick="clearData()">Clear All</button>
+            </div>
+            <div id="history-list"></div>
+        </div>
+    </div>
+
+    <div id="page-wordbook" class="page">
+        <h2 style="margin-top:0; color:var(--primary-darker);">📖 My Wordbook</h2>
+        
+        <a href="https://mizou.com/login-thread?ID=bfLxDFvCgb5JJSc-c3XP_PA8gCAIFPXvT5yC5lytvHg-107334" target="_blank" class="context-link-box">
+            <div class="contextbot-image"></div>
+            <p class="contextbot-text">contextbot</p>
+        </a>
+        <p style="color:#666; font-size:14px; margin-bottom:20px;">Collected words, sorted by frequency.</p>
+        <div id="wordbook-list"></div>
+    </div>
+
+    <div id="page-stats" class="page">
+        <h2 style="margin-top:0; color:var(--primary-darker);">📊 Growth Statistics</h2>
+        <div class="chart-toggle">
+            <button class="toggle-btn active" onclick="setChartMode('mixed')" id="btn-mixed">Show All</button>
+            <button class="toggle-btn" onclick="setChartMode('pages')" id="btn-pages">📄 Pages</button>
+            <button class="toggle-btn" onclick="setChartMode('words')" id="btn-words">🅰️ Words</button>
+        </div>
+        <div class="chart-container">
+            <canvas id="myChart"></canvas>
+        </div>
+        <div class="stat-summary">
+            <div class="stat-box">
+                <small>Total Pages Read</small>
+                <span class="stat-num" id="total-pages-display">0 p</span>
+            </div>
+            <div class="stat-box">
+                <small>Total Words Collected</small>
+                <span class="stat-num" id="total-words-display">0 units</span>
+            </div>
+            <div class="stat-box">
+                <small>Avg. Words / Page</small>
+                <span class="stat-num" id="avg-words-page-display">0.0</span>
+            </div>
+            <div class="stat-box">
+                <small>Avg. Reflection Length</small>
+                <span class="stat-num" id="avg-reflection-len-display">0 chars</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="nav-bar">
+    <button class="nav-item active" onclick="switchPage('home')"><span>🏠</span>Home</button>
+    <button class="nav-item" onclick="switchPage('wordbook')"><span>📓</span>Words</button>
+    <button class="nav-item" onclick="switchPage('stats')"><span>📈</span>Stats</button>
+</div>
+
+
+<div id="edit-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="margin:0; color:var(--primary-darker);">Edit Reading Log</h3>
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+        </div>
+        
+        <input type="hidden" id="edit-id">
+
+        <div class="form-group">
+            <label for="edit-date">Date</label>
+            <input type="date" id="edit-date">
+        </div>
+        <div class="form-group">
+            <label for="edit-title">Book Title</label>
+            <input type="text" id="edit-title">
+        </div>
+        <div class="form-group">
+            <label for="edit-pages">Pages Read</label>
+            <input type="number" id="edit-pages">
+        </div>
+        <div class="form-group">
+            <label for="edit-summary">Summary</label>
+            <textarea id="edit-summary" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="edit-reflection">Reflection</label>
+            <textarea id="edit-reflection" rows="3"></textarea>
+        </div>
+
+        <div class="form-group vocab-helper" style="padding:15px; margin-bottom:0;">
+            <label>Collected Words (Click to remove)</label>
+            <div id="edit-vocab-list" class="added-words-area">
+                </div>
+            <div style="display:flex; gap:5px; margin-top:10px;">
+                <input type="text" id="edit-vocab-input" placeholder="Add new word" style="flex-grow: 1;">
+                <button class="vocab-btn" onclick="addWordToEditList()">Add</button>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="modal-save-btn" onclick="saveEdit()">Save Changes</button>
+            <button class="modal-delete-btn" onclick="deleteEntry()">Delete Entry</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Global Variables and Initial Load ---
+    let logs = [];
+    try { logs = JSON.parse(localStorage.getItem('erLogsV2')) || []; } catch(e) { logs=[]; }
+    let goalPages = parseInt(localStorage.getItem('erGoal')) || 100;
+    
+    let currentTempWords = [];
+    let currentEditWords = []; 
+
+    let myChart = null;
+    let chartMode = 'mixed';
+    
+    // Action Word (동사) 목록 정의
+    const actionWordsList = [
+        "do", "make", "take", "get", "go", "come", "say", "see", "know", 
+        "think", "look", "want", "use", "find", "give", "tell", "work",
+        "call", "try", "ask", "need", "feel", "become", "leave", "put",
+        "mean", "keep", "let", "begin", "seem", "show", "hear", "play",
+        "run", "move", "live", "believe", "hold", "write", "provide",
+        "stand", "spend", "learn", "change", "understand", "watch",
+        "is", "am", "are", "was", "were", "be", "has", "have", "had", "can", "will", "would", "shall", "should"
+    ];
+
+
+    window.onload = function() {
+        const dateInput = document.getElementById('date');
+        if (dateInput) {
+            dateInput.value = new Date().toISOString().substring(0, 10);
+        }
+        renderHistory();
+        updateProgress();
+    };
+
+    // --- Core Data Handling Functions ---
+
+    function setGoal() {
+        const input = prompt("Enter your weekly page goal:", goalPages);
+        if(input !== null) {
+            const num = parseInt(input);
+            if(num > 0) {
+                goalPages = num;
+                localStorage.setItem('erGoal', goalPages);
+                updateProgress();
+                alert(`Goal set to ${goalPages} pages!`);
+            }
+        }
+    }
+
+    function countActionWords(text) {
+        if (!text || typeof text !== 'string') return 0;
+        
+        const words = text.toLowerCase().match(/\b\w+\b/g) || [];
+        let count = 0;
+        
+        words.forEach(word => {
+            if (actionWordsList.includes(word)) {
+                count++;
+            }
+        });
+        return count;
+    }
+
+    function saveData() {
+        const t = document.getElementById('title').value;
+        const p = document.getElementById('pages').value;
+        const d = document.getElementById('date').value;
+        const s = document.getElementById('summary').value;
+        const r = document.getElementById('reflection').value; 
+        const v = currentTempWords.join(', '); 
+        
+        if(!t || !p) return alert('Title and Pages are required!');
+        const pagesNum = parseInt(p);
+        
+        const reflectionLen = r ? r.length : 0; 
+        const totalActionWords = countActionWords(s) + countActionWords(r); 
+        
+        logs.push({ 
+            id:Date.now(), 
+            date:d, 
+            title:t, 
+            pages:pagesNum, 
+            summary:s, 
+            reflection: r, 
+            vocab:v,
+            action_words_count: totalActionWords, 
+            reflection_length: reflectionLen       
+        });
+        
+        localStorage.setItem('erLogsV2', JSON.stringify(logs));
+        renderHistory(); updateProgress();
+        
+        document.getElementById('title').value=''; document.getElementById('pages').value='';
+        document.getElementById('summary').value=''; document.getElementById('reflection').value='';
+        document.getElementById('vocab-input').value='';
+        document.getElementById('vocab-display').style.display='none';
+        
+        currentTempWords = [];
+        renderTempWords();
+
+        alert('Entry Saved!');
+    }
+    
+    function renderHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = logs.length ? '' : '<p style="text-align:center; color:#999; padding:20px;">No records yet.</p>';
+        logs.slice().reverse().forEach(l => {
+            let vocabDisplay = '';
+            if(l.vocab) {
+                const count = l.vocab.split(',').filter(w => w && w.trim()).length; 
+                vocabDisplay = `<div class="card-vocab">⚡ Words ${count}: ${l.vocab}</div>`;
+            }
+            
+            let reflectionDisplay = '';
+            if(l.reflection) {
+                reflectionDisplay = `<div class="reflection-display"><b>🤔 Reflection:</b> ${l.reflection}</div>`;
+            }
+            
+            list.innerHTML += `
+            <div class="history-card" onclick="openModal(${l.id})">
+                <div class="card-header"><span>${l.date}</span><span>${l.pages}p</span></div>
+                <div class="card-title">${l.title}</div>
+                <div style="color:#555; font-size:14px; margin-top:5px;">${l.summary || '(No summary)'}</div>
+                ${reflectionDisplay}
+                ${vocabDisplay}
+            </div>`;
+        });
+    }
+
+    function clearData() {
+        if(confirm('Are you sure you want to delete all records?')) {
+            logs=[]; localStorage.removeItem('erLogsV2');
+            renderHistory(); updateProgress();
+        }
+    }
+
+    function updateProgress() {
+        const total = logs.reduce((a,b)=>a+(b.pages||0),0);
+        const pct = Math.min((total/goalPages)*100, 100);
+        document.getElementById('page-stat').innerText = `${total} / ${goalPages} p`;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        
+        if(pct>=100) document.getElementById('progress-fill').style.background = 'var(--primary-darker)'; 
+        else document.getElementById('progress-fill').style.background = 'var(--primary-color)';
+    }
+
+    async function searchWord() {
+        const w = document.getElementById('vocab-input').value.trim();
+        const naverBtn = document.getElementById('naver-btn');
+        
+        if(!w) return alert('Please enter a word');
+
+        if(currentTempWords.includes(w)) {
+            alert("Word already added!");
+            document.getElementById('vocab-input').value = '';
+            return;
+        }
+
+        try {
+            const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+w);
+            const d = await res.json();
+            
+            document.getElementById('vocab-display').style.display='block';
+            document.getElementById('v-word').innerText = w;
+            
+            if(d.title){ 
+                document.getElementById('v-def').innerText = "No dictionary data found";
+                document.getElementById('v-ex').innerText = "Check Naver Dictionary.";
+                naverBtn.style.display='inline-block';
+                naverBtn.href=`https://en.dict.naver.com/#/search?query=${w}`;
+            } else {
+                document.getElementById('v-def').innerText = d[0].meanings[0].definitions[0].definition;
+                let foundEx = null;
+                for(let m of d[0].meanings) {
+                    for(let def of m.definitions) { if(def.example){ foundEx = def.example; break; } }
+                    if(foundEx) break;
+                }
+                document.getElementById('v-ex').innerText = foundEx ? `"${foundEx}"` : "(No example)";
+                naverBtn.style.display='inline-block';
+                naverBtn.href=`https://en.dict.naver.com/#/search?query=${w}`;
+            }
+
+            currentTempWords.push(w);
+            renderTempWords(); 
+            document.getElementById('vocab-input').value = ''; 
+
+        } catch(e) { alert('An error occurred during search.'); }
+    }
+
+    function renderTempWords() {
+        const list = document.getElementById('added-words-list');
+        list.innerHTML = '';
+        currentTempWords.forEach((word, index) => {
+            list.innerHTML += `
+            <div class="word-tag">
+                ${word}
+                <button class="del-tag-btn" onclick="removeTempWord(${index})">×</button>
+            </div>`;
+        });
+    }
+
+    function removeTempWord(index) {
+        currentTempWords.splice(index, 1);
+        renderTempWords();
+    }
+    
+    // --- Navigation and Wordbook Functions ---
+
+    function switchPage(pageName) {
+        document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        if(pageName === 'home') {
+            document.getElementById('page-home').classList.add('active');
+            document.querySelectorAll('.nav-item')[0].classList.add('active');
+        } else if(pageName === 'wordbook') {
+            document.getElementById('page-wordbook').classList.add('active');
+            document.querySelectorAll('.nav-item')[1].classList.add('active');
+            renderWordbookReview(); 
+        } else if(pageName === 'stats') {
+            document.getElementById('page-stats').classList.add('active');
+            document.querySelectorAll('.nav-item')[2].classList.add('active');
+            renderChart();
+        }
+    }
+
+    function collectAllWords() {
+        const wordMap = new Map();
+        logs.forEach(log => {
+            if(log.vocab) {
+                const words = log.vocab.split(',').map(w => w && w.trim()).filter(w => w && w.length > 0);
+                words.forEach(w => {
+                    const normalizedWord = w.toLowerCase();
+                    if (wordMap.has(normalizedWord)) {
+                        const data = wordMap.get(normalizedWord);
+                        data.count++;
+                        if (!data.sources.includes(log.title)) {
+                            data.sources.push(log.title);
+                        }
+                    } else {
+                        wordMap.set(normalizedWord, {
+                            word: w,
+                            count: 1,
+                            sources: [log.title],
+                        });
+                    }
+                });
+            }
+        });
+        
+        return Array.from(wordMap.values());
+    }
+
+    function renderWordbookReview() {
+        const list = document.getElementById('wordbook-list');
+        list.innerHTML = '';
+        
+        let allWordsData = collectAllWords();
+
+        if(allWordsData.length === 0) { 
+            list.innerHTML = '<div style="text-align:center; padding:50px; color:#999;">No words collected yet.</div>'; 
+            return; 
+        }
+
+        allWordsData.sort((a, b) => b.count - a.count);
+
+        allWordsData.forEach(item => {
+            const sourcesText = item.sources.join(', ');
+
+            list.innerHTML += `
+            <div class="word-item">
+                <div class="word-info">
+                    <div class="word-text">${item.word}</div>
+                    <span class="word-count">${item.count} times</span>
+                </div>
+                <div>
+                    <div class="word-source">Source(s): ${sourcesText}</div>
+                    <a href="https://en.dict.naver.com/#/search?query=${item.word}" target="_blank" class="word-action">View Definition ></a>
+                </div>
+            </div>`;
+        });
+    }
+
+    // --- Chart and Statistics Functions ---
+    function setChartMode(mode) {
+        chartMode = mode;
+        document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`btn-${mode}`).classList.add('active');
+        renderChart();
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        const grouped = {};
+        let totalWords = 0; 
+        let totalPages = 0;
+        let totalReflectionLen = 0; 
+        let totalActionWords = 0;  
+        let countWithReflection = 0; 
+
+        logs.forEach(log => {
+            if(!grouped[log.date]) grouped[log.date] = { pages: 0, words: 0, actions: 0, reflectionLen: 0 };
+            grouped[log.date].pages += log.pages || 0;
+            
+            let wordCount = 0;
+            if(log.vocab) { 
+                wordCount = log.vocab.split(',').filter(w => w && w.trim()).length; 
+            }
+            grouped[log.date].words += wordCount;
+            
+            const actionCount = log.action_words_count || 0; 
+            grouped[log.date].actions += actionCount;
+            const reflectionLen = log.reflection_length || 0;
+            grouped[log.date].reflectionLen += reflectionLen;
+
+            totalWords += wordCount; 
+            totalPages += log.pages || 0;
+            totalActionWords += actionCount;
+            totalReflectionLen += reflectionLen;
+
+            if (reflectionLen > 0) countWithReflection++;
+        });
+
+        // 상단 통계 요약 계산
+        const avgWordsPerPage = totalPages > 0 ? (totalWords / totalPages).toFixed(2) : '0.00';
+        const avgReflectionLen = countWithReflection > 0 ? Math.round(totalReflectionLen / countWithReflection) : 0;
+
+        document.getElementById('total-pages-display').innerText = totalPages + " p";
+        document.getElementById('total-words-display').innerText = totalWords + " units";
+        document.getElementById('avg-words-page-display').innerText = avgWordsPerPage;
+        document.getElementById('avg-reflection-len-display').innerText = avgReflectionLen + " chars";
+
+
+        const labels = Object.keys(grouped).sort();
+        const dataPages = labels.map(date => grouped[date].pages);
+        const dataWords = labels.map(date => grouped[date].words);
+        const dataActions = labels.map(date => grouped[date].actions);
+        const dataReflectionLen = labels.map(date => grouped[date].reflectionLen);
+        
+        let datasets = [];
+        
+        const pagesColor = 'rgba(127, 200, 173, 0.7)'; 
+        const wordsColor = '#F39C12'; 
+        const actionsColor = '#3498DB'; 
+        const reflectionColor = '#E74C3C'; 
+
+        if (chartMode === 'mixed' || chartMode === 'pages') {
+            datasets.push({ label: 'Pages Read (Bar)', data: dataPages, backgroundColor: pagesColor, borderColor: pagesColor, borderWidth: 1, yAxisID: 'y', type: 'bar' });
+        }
+        
+        if (chartMode === 'mixed' || chartMode === 'words') {
+            datasets.push({ 
+                label: 'Words Collected', 
+                data: dataWords, 
+                borderColor: wordsColor, 
+                backgroundColor: 'transparent', 
+                borderWidth: 2, 
+                yAxisID: chartMode === 'mixed' ? 'y1' : 'y', 
+                type: 'line', 
+                fill: false 
+            });
+        }
+
+        if (chartMode === 'mixed') {
+            datasets.push({ 
+                label: 'Action Words', 
+                data: dataActions, 
+                borderColor: actionsColor, 
+                backgroundColor: 'transparent', 
+                borderWidth: 2, 
+                yAxisID: 'y2', 
+                type: 'line', 
+                fill: false 
+            });
+        }
+        
+        if (chartMode === 'mixed') {
+            datasets.push({ 
+                label: 'Reflection Length', 
+                data: dataReflectionLen, 
+                borderColor: reflectionColor, 
+                backgroundColor: 'transparent', 
+                borderWidth: 2, 
+                yAxisID: 'y3', 
+                type: 'line', 
+                fill: false,
+                borderDash: [5, 5] 
+            });
+        }
+
+
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'bar', 
+            data: { labels: labels, datasets: datasets },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        position: 'left',
+                        title: { display: true, text: 'Pages' }
+                    }, 
+                    y1: { 
+                        display: chartMode === 'mixed', 
+                        beginAtZero: true, 
+                        position: 'right', 
+                        grid: { drawOnChartArea: false },
+                        title: { display: chartMode === 'mixed', text: 'Words' }
+                    }, 
+                    y2: { 
+                        display: chartMode === 'mixed', 
+                        beginAtZero: true, 
+                        position: 'right', 
+                        grid: { drawOnChartArea: false },
+                        title: { display: chartMode === 'mixed', text: 'Actions' }
+                    }, 
+                    y3: { 
+                        display: chartMode === 'mixed', 
+                        beginAtZero: true, 
+                        position: 'right', 
+                        grid: { drawOnChartArea: false },
+                        title: { display: chartMode === 'mixed', text: 'Reflection Length' }
+                    }
+                } 
+            }
+        });
+    }
+
+    // --- Modal and Edit Functions (UNINCLUDED FOR BREVITY, ASSUME V9.0.1 CODE) ---
+    
+    function openModal(id) {
+        const entry = logs.find(l => l.id === id);
+        if (!entry) return;
+
+        document.getElementById('edit-id').value = entry.id;
+        document.getElementById('edit-date').value = entry.date;
+        document.getElementById('edit-title').value = entry.title;
+        document.getElementById('edit-pages').value = entry.pages;
+        document.getElementById('edit-summary').value = entry.summary;
+        document.getElementById('edit-reflection').value = entry.reflection;
+
+        currentEditWords = entry.vocab ? entry.vocab.split(',').map(w => w && w.trim()).filter(w => w && w.length > 0) : [];
+        renderEditWords();
+        
+        document.getElementById('edit-modal').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.getElementById('edit-modal').style.display = 'none';
+        document.getElementById('edit-vocab-input').value = '';
+    }
+    
+    function renderEditWords() {
+        const list = document.getElementById('edit-vocab-list');
+        list.innerHTML = '';
+        currentEditWords.forEach((word, index) => {
+            list.innerHTML += `
+            <div class="word-tag" onclick="removeEditWord(${index})">
+                ${word}
+                <button class="del-tag-btn">×</button>
+            </div>`;
+        });
+    }
+
+    function addWordToEditList() {
+        const w = document.getElementById('edit-vocab-input').value.trim();
+        if (!w) return;
+        if(currentEditWords.includes(w)) {
+            alert("Word already exists in this entry!");
+            document.getElementById('edit-vocab-input').value = '';
+            return;
+        }
+
+        currentEditWords.push(w);
+        renderEditWords();
+        document.getElementById('edit-vocab-input').value = '';
+    }
+
+    function removeEditWord(index) {
+        currentEditWords.splice(index, 1);
+        renderEditWords();
+    }
+
+    function saveEdit() {
+        const id = parseInt(document.getElementById('edit-id').value);
+        const index = logs.findIndex(l => l.id === id);
+        if (index === -1) return alert('Error: Entry not found!');
+
+        const s = document.getElementById('edit-summary').value;
+        const r = document.getElementById('edit-reflection').value;
+        const pagesNum = parseInt(document.getElementById('edit-pages').value);
+
+        const reflectionLen = r ? r.length : 0; 
+        const totalActionWords = countActionWords(s) + countActionWords(r);
+
+        logs[index].date = document.getElementById('edit-date').value;
+        logs[index].title = document.getElementById('edit-title').value;
+        logs[index].pages = pagesNum;
+        logs[index].summary = s;
+        logs[index].reflection = r;
+        logs[index].vocab = currentEditWords.join(', ');
+        logs[index].action_words_count = totalActionWords; 
+        logs[index].reflection_length = reflectionLen;       
+
+        localStorage.setItem('erLogsV2', JSON.stringify(logs));
+        renderHistory();
+        updateProgress();
+        closeModal();
+        alert('Entry updated successfully!');
+    }
+
+    function deleteEntry() {
+        if (!confirm('Are you sure you want to delete this specific entry?')) return;
+        
+        const id = parseInt(document.getElementById('edit-id').value);
+        const index = logs.findIndex(l => l.id === id);
+        if (index === -1) return;
+
+        logs.splice(index, 1);
+        localStorage.setItem('erLogsV2', JSON.stringify(logs));
+        renderHistory();
+        updateProgress();
+        closeModal();
+        alert('Entry deleted successfully!');
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('edit-modal');
+        if (event.target == modal) {
+            closeModal();
+        }
+    }
+</script>
+</body>
+</html>
